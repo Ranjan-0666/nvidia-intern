@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QuizCraft AI — Assessment & Quiz Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+  <!-- Supabase JS Client SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+  <!-- ── HEADER ── -->
+  <header>
+    <div class="logo">
+      <div class="logo-dot"></div>
+      QuizCraft AI
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px;">
+      <a href="Presentation.html" class="auth-btn" style="border-color:var(--accent-q); color:var(--accent-q);">📊
+        Presentation</a>
+      <div class="status-pill" id="status-pill">
+        <span class="dot"></span>
+        <span id="status-text">Not connected</span>
+      </div>
+      <div id="auth-header-container">
+        <button class="auth-btn" onclick="openAuthModal()">Sign In / Up</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── HERO ── -->
+  <div class="hero">
+    <p class="hero-eyebrow">Powered by Gemini 1.5 Flash &amp; FAISS RAG</p>
+    <h1>QuizCraft <em>AI Assessment</em> &amp; <em>Quiz</em> Platform</h1>
+    <p>Generate high-yield, psychometrically sound assessments from your course PDFs with instant scoring and detailed
+      distractor rationales.</p>
+  </div>
+
+  <!-- ── MAIN CONTENT ── -->
+  <div class="tabs-wrap">
+    <div class="tabs">
+      <div class="tab active-qa" id="tab-quiz-gen" onclick="switchTab('quiz-gen')">Generate Quiz</div>
+      <div class="tab" id="tab-history" onclick="switchTab('history')">Quiz History</div>
+    </div>
+
+    <!-- ── GENERATE QUIZ PANEL ── -->
+    <div class="panel active" id="panel-quiz-gen">
+      <!-- Quiz Generator Setup Card -->
+      <div id="quiz-setup-section" class="two-col">
+        <!-- Left: Document Source -->
+        <div class="card">
+          <div class="card-title">Document Source</div>
+          <div class="source-toggle">
+            <button class="src-btn active-qa" id="src-upload" onclick="setDocSrc('upload')">Upload PDF</button>
+            <button class="src-btn" id="src-drive" onclick="setDocSrc('drive')">Google Drive</button>
+          </div>
+
+          <!-- Upload -->
+          <div id="doc-upload-zone">
+            <div class="drop-zone" id="doc-drop" ondragover="dragOver(event,'doc-drop')"
+              ondragleave="dragLeave('doc-drop')" ondrop="dropFile(event)">
+              <input type="file" id="doc-file" accept=".pdf" onchange="fileChosen(this)">
+              <div class="drop-icon">📄</div>
+              <div class="drop-text">Drag a course PDF here or <strong>browse</strong></div>
+            </div>
+            <div id="doc-file-badge"></div>
+          </div>
+
+          <!-- Drive -->
+          <div id="doc-drive-zone" style="display:none;">
+            <label class="field-label">Google Drive Link or File ID</label>
+            <div class="drive-row">
+              <input type="text" id="doc-drive-id" placeholder="Paste Drive share link or File ID…" />
+              <button class="btn-sm" onclick="loadDriveFile()">Load File</button>
+            </div>
+            <div id="drive-file-badge" style="margin-top:8px;"></div>
+            <p style="font-size:11px;color:var(--muted);margin-top:6px;">Must be accessible to backend (Public / Anyone with link).</p>
+
+            <div style="margin-top: 14px;">
+              <label class="field-label" style="font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em;">📁 Recently Loaded Drive Files</label>
+              <div id="recent-drive-files-list" style="display:flex; flex-direction:column; gap:6px; margin-top:6px;">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Quiz Parameters -->
+        <div class="card">
+          <div class="card-title">Assessment Settings</div>
+
+          <div style="margin-bottom: 12px;">
+            <label class="field-label" for="quiz-count">Number of Questions</label>
+            <select id="quiz-count">
+              <option value="3">3 Questions (Quick Check)</option>
+              <option value="5" selected>5 Questions (Standard Assessment)</option>
+              <option value="10">10 Questions (Comprehensive Exam)</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <label class="field-label" for="quiz-difficulty">Rigor / Difficulty Level</label>
+            <select id="quiz-difficulty">
+              <option value="Concept Check">Concept Check (Fundamental Definitions)</option>
+              <option value="Medium Rigor" selected>Medium Rigor (Application & Analysis)</option>
+              <option value="Advanced Edge Cases">Advanced (Edge Cases & Inverted Logic)</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom: 16px;">
+            <label class="field-label" for="quiz-focus">Focus Topics (Optional)</label>
+            <input type="text" id="quiz-focus"
+              placeholder="e.g. Chapter 4, Memory Leak Detection, FAISS Vector Indexing..." />
+          </div>
+
+          <button class="btn-run btn-qa" id="btn-generate-quiz" onclick="generateQuiz()" disabled>
+            ⚡ Generate AI Assessment
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Quiz Player Container (Hidden until Quiz is ready) -->
+      <div id="quiz-player-section" style="display: none;">
+        <div class="card">
+          <!-- Progress Bar -->
+          <div class="quiz-progress-wrap">
+            <div class="quiz-progress-header">
+              <span id="quiz-progress-counter">Question 1 of 5</span>
+              <span id="quiz-timer">Assessment Active</span>
+            </div>
+            <div class="quiz-progress-bg">
+              <div class="quiz-progress-fill" id="quiz-progress-fill" style="width: 20%;"></div>
+            </div>
+          </div>
+
+          <!-- Question Stem -->
+          <div class="quiz-question-title" id="quiz-stem">
+            Loading question stem...
+          </div>
+
+          <!-- Options Container -->
+          <div class="quiz-options" id="quiz-options-container">
+            <!-- Populated dynamically via JS -->
+          </div>
+
+          <!-- Psychometric Distractor Rationales & Explanations Card -->
+          <div id="quiz-explanation-box" class="explanation-box" style="display: none;">
+            <h4>💡 Assessment Rationale & Distractor Analysis</h4>
+            <div id="explanation-content"></div>
+          </div>
+
+          <!-- Navigation Actions -->
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px;">
+            <button class="btn-sm" onclick="resetQuizView()">← Back to Setup</button>
+            <button class="btn-run btn-qa" id="btn-next-question" onclick="nextQuestion()"
+              style="width: auto; padding: 10px 24px;" disabled>
+              Next Question →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quiz Results Summary Card (Hidden until finished) -->
+      <div id="quiz-results-section" style="display: none;">
+        <div class="card" style="text-align: center; padding: 40px 24px;">
+          <div class="card-title" style="margin-bottom: 20px;">Assessment Complete</div>
+
+          <!-- Score Circle -->
+          <div class="score-badge"
+            style="justify-content: center; width: fit-content; margin: 0 auto 24px; padding: 16px 28px;">
+            <div class="score-ring" style="width: 64px; height: 64px;">
+              <svg width="64" height="64" viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="18" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4" />
+                <circle id="final-score-arc" cx="24" cy="24" r="18" fill="none" stroke="var(--accent-c)"
+                  stroke-width="4" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="113" />
+              </svg>
+              <div class="score-num" id="final-score-num" style="font-size: 16px;">0%</div>
+            </div>
+            <div class="score-label" style="text-align: left;">
+              <strong id="final-score-verdict" style="font-size: 18px;">Score Analysis</strong>
+              <span id="final-score-summary">Summary breakdown</span>
+            </div>
+          </div>
+
+          <p id="final-performance-msg"
+            style="color: var(--muted); font-size: 14px; max-width: 480px; margin: 0 auto 28px;"></p>
+
+          <div style="display: flex; gap: 12px; justify-content: center;">
+            <button class="btn-run btn-qa" onclick="retryCurrentQuiz()" style="width: auto; padding: 10px 24px;">
+              🔄 Retry This Quiz
+            </button>
+            <button class="btn-sm" onclick="resetQuizView()" style="padding: 10px 24px;">
+              📄 New Assessment
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HISTORY PANEL ── -->
+    <div class="panel" id="panel-history">
+      <div class="card">
+        <div class="card-title">Recent Completed Assessments</div>
+        <div id="quiz-history-list">
+          <p class="response-placeholder">No past quizzes found. Complete an assessment to see history.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FOOTER ── -->
+  <footer>
+    <p>QuizCraft AI — Smart Course Assessment Platform</p>
+  </footer>
+
+  <!-- ── AUTH MODAL ── -->
+  <div id="auth-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+      <button class="modal-close" onclick="closeAuthModal()">×</button>
+      <div class="auth-tabs">
+        <div class="auth-tab active" id="tab-signin" onclick="switchAuthTab('signin')">Sign In</div>
+        <div class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Sign Up</div>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="form-signin" onsubmit="handleSignIn(event)">
+        <label class="field-label">Email Address</label>
+        <input type="email" id="signin-email" placeholder="student@example.com" required style="margin-bottom:12px;" />
+        <label class="field-label">Password</label>
+        <input type="password" id="signin-password" placeholder="••••••••" required style="margin-bottom:16px;" />
+        <button type="submit" class="btn-run btn-qa" id="btn-signin-submit">
+          Sign In
+        </button>
+      </form>
+
+      <!-- Sign Up Form -->
+      <form id="form-signup" onsubmit="handleSignUp(event)" style="display:none;">
+        <label class="field-label">Email Address</label>
+        <input type="email" id="signup-email" placeholder="student@example.com" required style="margin-bottom:12px;" />
+        <label class="field-label">Password</label>
+        <input type="password" id="signup-password" placeholder="••••••••" required style="margin-bottom:16px;" />
+        <button type="submit" class="btn-run btn-qa" id="btn-signup-submit">
+          Create Account
+        </button>
+      </form>
+      <div id="auth-error" style="color:#ff9999; font-size:13px; margin-top:12px; display:none;"></div>
+    </div>
+  </div>
+
+  <!-- ── TOAST ── -->
+  <div id="toast"></div>
+
+  <script>
+    /* ── HARDCODED CONFIGURATION & SUPABASE KEYS ── */
+    const SUPABASE_URL = 'https://yurrnvpetrxblotwxors.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1cnJudnBldHJ4YmxvdHd4b3JzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5Mzg0MzEsImV4cCI6MjEwMTUxNDQzMX0.MjaR6yP13Ho-H3d8ubA30uQTkeGF-D6GtVXdRhDRQGQ';
+    const DEFAULT_NGROK_URL = 'https://pranker-carnage-placard.ngrok-free.dev';
+
+    /* ── STATE ── */
+    let backendUrl = DEFAULT_NGROK_URL;
+    let docFile = null;
+    let docSrc = 'upload';
+    let connected = false;
+    let quizHistory = JSON.parse(localStorage.getItem('quiz_history') || '[]');
+    let driveFiles = JSON.parse(localStorage.getItem('quizcraft_drive_files') || '[]');
+
+    // Active Quiz State
+    let activeQuiz = null;
+    let currentQIdx = 0;
+    let userAnswers = []; // array of selected option indices
+
+    /* ── SUPABASE CLIENT ── */
+    let supabaseClient = null;
+    let currentUser = null;
+
+    if (SUPABASE_URL && SUPABASE_ANON_KEY && typeof supabase !== 'undefined') {
+      try {
+        supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      } catch (e) {
+        console.error('Failed to initialize Supabase client:', e);
+      }
+    }
+
+    /* ── INIT ── */
+    document.addEventListener('DOMContentLoaded', () => {
+      if (backendUrl) {
+        pingBackend();
+      }
+      initAuth();
+      renderQuizHistory();
+      renderRecentDriveFiles();
+    });
+
+    /* ── AUTHENTICATION ── */
+    async function initAuth() {
+      if (!supabaseClient) {
+        renderAuthUI(null);
+        return;
+      }
+
+      try {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        currentUser = session?.user || null;
+        renderAuthUI(currentUser);
+        if (currentUser) {
+          await fetchUserQuizHistory();
+          renderQuizHistory();
+        }
+
+        supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+          currentUser = session?.user || null;
+          renderAuthUI(currentUser);
+          if (currentUser) {
+            await fetchUserQuizHistory();
+          } else {
+            quizHistory = JSON.parse(localStorage.getItem('quiz_history') || '[]');
+          }
+          renderQuizHistory();
+        });
+      } catch (e) {
+        console.error('Supabase session check error:', e);
+        renderAuthUI(null);
+      }
+    }
+
+    function renderAuthUI(user) {
+      const container = document.getElementById('auth-header-container');
+      if (!container) return;
+
+      if (user) {
+        container.innerHTML = `
+      <div class="user-badge">
+        <span class="email">${escHtml(user.email)}</span>
+        <button class="auth-btn" onclick="handleSignOut()">Sign Out</button>
+      </div>
+    `;
+      } else {
+        container.innerHTML = `
+      <div style="display:flex; gap:8px;">
+        <a href="login.html" class="auth-btn">Sign In</a>
+        <a href="register.html" class="auth-btn" style="border-color:var(--accent-q);color:var(--accent-q);">Sign Up</a>
+      </div>
+    `;
+      }
+    }
+
+    function openAuthModal() {
+      document.getElementById('auth-modal').style.display = 'flex';
+      document.getElementById('auth-error').style.display = 'none';
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').style.display = 'none';
+    }
+
+    function switchAuthTab(tab) {
+      const signinTab = document.getElementById('tab-signin');
+      const signupTab = document.getElementById('tab-signup');
+      const signinForm = document.getElementById('form-signin');
+      const signupForm = document.getElementById('form-signup');
+      document.getElementById('auth-error').style.display = 'none';
+
+      if (tab === 'signin') {
+        signinTab.classList.add('active');
+        signupTab.classList.remove('active');
+        signinForm.style.display = 'block';
+        signupForm.style.display = 'none';
+      } else {
+        signupTab.classList.add('active');
+        signinTab.classList.remove('active');
+        signupForm.style.display = 'block';
+        signinForm.style.display = 'none';
+      }
+    }
+
+    async function handleSignIn(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+      const email = document.getElementById('signin-email').value;
+      const password = document.getElementById('signin-password').value;
+      const errEl = document.getElementById('auth-error');
+      errEl.style.display = 'none';
+
+      const btn = document.getElementById('btn-signin-submit');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Signing in…';
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      btn.disabled = false;
+      btn.textContent = 'Sign In';
+
+      if (error) {
+        errEl.textContent = error.message;
+        errEl.style.display = 'block';
+      } else {
+        closeAuthModal();
+        toast('Signed in as ' + email);
+      }
+    }
+
+    async function handleSignUp(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+      const email = document.getElementById('signup-email').value;
+      const password = document.getElementById('signup-password').value;
+      const errEl = document.getElementById('auth-error');
+      errEl.style.display = 'none';
+
+      const btn = document.getElementById('btn-signup-submit');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Creating account…';
+
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      btn.disabled = false;
+      btn.textContent = 'Create Account';
+
+      if (error) {
+        errEl.textContent = error.message;
+        errEl.style.display = 'block';
+      } else {
+        closeAuthModal();
+        toast('Account created! Please check your email to confirm or sign in.');
+      }
+    }
+
+    async function handleSignOut() {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      toast('Signed out');
+    }
+
+    /* ── BACKEND CONNECTION ── */
+    async function pingBackend() {
+      if (!backendUrl) return;
+      try {
+        const res = await fetch(backendUrl + '/health', {
+          signal: AbortSignal.timeout(6000),
+          headers: { 'ngrok-skip-browser-warning': '1' }
+        });
+        if (res.ok) {
+          connected = true;
+          const pill = document.getElementById('status-pill');
+          pill.classList.add('connected');
+          document.getElementById('status-text').textContent = 'Connected';
+          document.getElementById('btn-generate-quiz').disabled = false;
+          toast('Connected to backend');
+        } else { setDisconnected(); }
+      } catch { setDisconnected(); }
+    }
+
+    function setDisconnected() {
+      connected = false;
+      document.getElementById('status-pill').classList.remove('connected');
+      document.getElementById('status-text').textContent = 'Not connected';
+      document.getElementById('btn-generate-quiz').disabled = true;
+      toast('Backend not reachable. Please ensure the Colab notebook is running.', true);
+    }
+
+    /* ── TABS ── */
+    function switchTab(t) {
+      document.getElementById('panel-quiz-gen').classList.remove('active');
+      document.getElementById('panel-history').classList.remove('active');
+      document.getElementById('tab-quiz-gen').className = 'tab';
+      document.getElementById('tab-history').className = 'tab';
+      document.getElementById('panel-' + t).classList.add('active');
+      document.getElementById('tab-' + t).className = 'tab active-qa';
+    }
+
+    /* ── DOCUMENT SOURCE TOGGLE ── */
+    function setDocSrc(src) {
+      docSrc = src;
+      document.getElementById('doc-upload-zone').style.display = src === 'upload' ? '' : 'none';
+      document.getElementById('doc-drive-zone').style.display = src === 'drive' ? '' : 'none';
+      document.getElementById('src-upload').className = 'src-btn' + (src === 'upload' ? ' active-qa' : '');
+      document.getElementById('src-drive').className = 'src-btn' + (src === 'drive' ? ' active-qa' : '');
+    }
+
+    function loadDriveFile() {
+      const val = document.getElementById('doc-drive-id').value.trim();
+      if (!val) { toast('Paste a Drive link or file ID', true); return; }
+      let id = val;
+      const m = val.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (m) id = m[1];
+      document.getElementById('doc-drive-id').dataset.fileId = id;
+      
+      const fileLink = val.startsWith('http') ? val : `https://drive.google.com/file/d/${id}/view`;
+      const fileName = `Drive Document (${id.slice(0, 8)}…)`;
+
+      const existingIdx = driveFiles.findIndex(f => f.id === id);
+      const fileObj = { id: id, name: fileName, link: fileLink, date: new Date().toLocaleDateString() };
+      
+      if (existingIdx >= 0) {
+        driveFiles[existingIdx] = fileObj;
+      } else {
+        driveFiles.unshift(fileObj);
+      }
+      if (driveFiles.length > 5) driveFiles.pop();
+      localStorage.setItem('quizcraft_drive_files', JSON.stringify(driveFiles));
+      
+      renderRecentDriveFiles();
+      showBadge('drive-file-badge', `Drive Loaded: ${id.slice(0, 10)}…`, () => {
+        document.getElementById('doc-drive-id').value = '';
+        delete document.getElementById('doc-drive-id').dataset.fileId;
+        showBadge('drive-file-badge', null);
+      });
+      toast('Drive file loaded: ' + id.slice(0, 10) + '…');
+    }
+
+    function selectDriveFile(id, link) {
+      document.getElementById('doc-drive-id').value = id;
+      document.getElementById('doc-drive-id').dataset.fileId = id;
+      showBadge('drive-file-badge', `Selected: ${id.slice(0, 10)}…`, () => {
+        document.getElementById('doc-drive-id').value = '';
+        delete document.getElementById('doc-drive-id').dataset.fileId;
+        showBadge('drive-file-badge', null);
+      });
+      toast('Selected Drive file: ' + id.slice(0, 10) + '…');
+    }
+
+    function renderRecentDriveFiles() {
+      const container = document.getElementById('recent-drive-files-list');
+      if (!container) return;
+      if (!driveFiles || !driveFiles.length) {
+        container.innerHTML = '<p style="font-size:11px; color:var(--muted); font-style:italic;">No recent Drive files yet. Paste a link above to load.</p>';
+        return;
+      }
+
+      let html = '';
+      driveFiles.forEach(f => {
+        html += `
+          <div style="background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+            <div style="display:flex; align-items:center; gap:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              <span>📄</span>
+              <span style="font-weight:500; cursor:pointer; color:var(--text);" onclick="selectDriveFile('${f.id}', '${escHtml(f.link)}')">${escHtml(f.name)}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <a href="${escHtml(f.link)}" target="_blank" rel="noopener" style="color:var(--accent-q); text-decoration:none; font-size:11px; font-weight:500;">🔗 View Link</a>
+              <button class="btn-sm" style="padding:2px 8px; font-size:11px;" onclick="selectDriveFile('${f.id}', '${escHtml(f.link)}')">Select</button>
+            </div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    /* ── SUPABASE QUIZ HISTORY SYNCHRONIZATION ── */
+    async function fetchUserQuizHistory() {
+      if (!currentUser || !supabaseClient) return;
+      try {
+        const { data, error } = await supabaseClient
+          .from('quiz_history')
+          .select('*')
+          .eq('user_id', currentUser.id)
+          .order('created_at', { ascending: false });
+
+        if (!error && data && data.length > 0) {
+          quizHistory = data.map(item => ({
+            id: item.id,
+            title: item.title || 'Course Assessment',
+            score: item.score,
+            total: item.total,
+            correct: item.correct,
+            date: item.created_at ? new Date(item.created_at).toLocaleDateString() : new Date().toLocaleDateString(),
+            quizData: item.quiz_data
+          }));
+          localStorage.setItem('quiz_history', JSON.stringify(quizHistory));
+        }
+      } catch (e) {
+        console.warn('Supabase quiz history fetch fallback:', e);
+      }
+    }
+
+    async function saveQuizToSupabase(historyItem) {
+      if (!currentUser || !supabaseClient) return;
+      try {
+        await supabaseClient.from('quiz_history').insert([{
+          user_id: currentUser.id,
+          title: historyItem.title,
+          score: historyItem.score,
+          total: historyItem.total,
+          correct: historyItem.correct,
+          quiz_data: historyItem.quizData
+        }]);
+      } catch (e) {
+        console.warn('Supabase quiz history save fallback:', e);
+      }
+    }
+
+    /* ── FILE HANDLING ── */
+    function dragOver(e, id) { e.preventDefault(); document.getElementById(id).classList.add('dragover'); }
+    function dragLeave(id) { document.getElementById(id).classList.remove('dragover'); }
+
+    function dropFile(e) {
+      e.preventDefault();
+      dragLeave('doc-drop');
+      const file = e.dataTransfer.files[0];
+      if (file) handleDocFile(file);
+    }
+
+    function fileChosen(input) {
+      const file = input.files[0];
+      if (file) handleDocFile(file);
+    }
+
+    function handleDocFile(file) {
+      if (!file.name.endsWith('.pdf')) { toast('Only PDF files supported', true); return; }
+      docFile = file;
+      showBadge('doc-file-badge', file.name, () => { docFile = null; showBadge('doc-file-badge', null); });
+      toast('PDF loaded: ' + file.name);
+    }
+
+    function showBadge(id, name, onRemove) {
+      const el = document.getElementById(id);
+      if (!name) { el.innerHTML = ''; return; }
+      el.innerHTML = `<div class="file-badge">📎 ${name} <span class="rm" onclick="(${onRemove.toString()})()">×</span></div>`;
+    }
+
+    /* ── GENERATE QUIZ API SUBMIT ── */
+    async function generateQuiz() {
+      if (!connected) { toast('Connect backend first', true); return; }
+
+      let formData = new FormData();
+      if (docSrc === 'upload') {
+        if (!docFile) { toast('Upload a PDF document first', true); return; }
+        formData.append('file', docFile);
+      } else {
+        const fileId = document.getElementById('doc-drive-id').dataset.fileId || document.getElementById('doc-drive-id').value.trim();
+        if (!fileId) { toast('Enter a Drive file ID first', true); return; }
+        formData.append('drive_file_id', fileId);
+      }
+
+      const numQ = document.getElementById('quiz-count').value;
+      formData.append('num_questions', numQ);
+      formData.append('difficulty', document.getElementById('quiz-difficulty').value);
+      formData.append('focus', document.getElementById('quiz-focus').value.trim());
+
+      const btn = document.getElementById('btn-generate-quiz');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Analyzing Document & FAISS Indexing…';
+
+      let statusTimer = setTimeout(() => {
+        btn.innerHTML = '<span class="spinner"></span> Querying Gemini AI & Synthesizing Questions…';
+      }, 1800);
+
+      try {
+        const res = await fetch(backendUrl + '/generate_quiz', {
+          method: 'POST',
+          body: formData,
+          headers: { 'ngrok-skip-browser-warning': '1' }
+        });
+
+        clearTimeout(statusTimer);
+
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        if (data.error) throw new Error(data.error);
+
+        if (!data.questions || !data.questions.length) {
+          throw new Error('No questions returned from AI pipeline.');
+        }
+
+        activeQuiz = data;
+        currentQIdx = 0;
+        userAnswers = new Array(activeQuiz.questions.length).fill(null);
+
+        // Hide setup, show quiz player
+        document.getElementById('quiz-setup-section').style.display = 'none';
+        document.getElementById('quiz-results-section').style.display = 'none';
+        document.getElementById('quiz-player-section').style.display = 'block';
+
+        renderCurrentQuestion();
+        toast(`Assessment ready! Generated ${activeQuiz.questions.length} questions.`);
+      } catch (e) {
+        clearTimeout(statusTimer);
+        toast('Failed to generate quiz: ' + e.message, true);
+      } finally {
+        btn.disabled = !connected;
+        btn.innerHTML = '⚡ Generate AI Assessment';
+      }
+    }
+
+    /* ── INTERACTIVE QUIZ PLAYER LOGIC ── */
+    function renderCurrentQuestion() {
+      if (!activeQuiz || !activeQuiz.questions[currentQIdx]) return;
+      const q = activeQuiz.questions[currentQIdx];
+      const total = activeQuiz.questions.length;
+
+      // Update progress bar & header
+      document.getElementById('quiz-progress-counter').textContent = `Question ${currentQIdx + 1} of ${total}`;
+      const pct = Math.round(((currentQIdx + 1) / total) * 100);
+      document.getElementById('quiz-progress-fill').style.width = pct + '%';
+
+      // Question stem
+      document.getElementById('quiz-stem').textContent = q.question;
+
+      // Options
+      const container = document.getElementById('quiz-options-container');
+      container.innerHTML = '';
+
+      const labels = ['A', 'B', 'C', 'D'];
+      const hasAnswered = userAnswers[currentQIdx] !== null;
+      const selectedOptIdx = userAnswers[currentQIdx];
+
+      q.options.forEach((optText, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-option';
+
+        if (hasAnswered) {
+          btn.disabled = true;
+          if (i === q.correct_index) {
+            btn.classList.add('correct');
+          } else if (i === selectedOptIdx) {
+            btn.classList.add('incorrect');
+          }
+        } else {
+          btn.onclick = () => selectOption(i);
+        }
+
+        btn.innerHTML = `
+      <div class="opt-key">${labels[i]}</div>
+      <div style="flex:1;">${escHtml(optText)}</div>
+    `;
+        container.appendChild(btn);
+      });
+
+      // Explanation Box
+      const expBox = document.getElementById('quiz-explanation-box');
+      const expContent = document.getElementById('explanation-content');
+
+      if (hasAnswered) {
+        expBox.style.display = 'block';
+        let html = `<div class="explanation-item correct-item"><strong>Correct Rationale:</strong> ${escHtml(q.explanation || 'No rationale provided.')}</div>`;
+
+        if (q.distractor_explanations && Array.isArray(q.distractor_explanations)) {
+          html += `<div style="margin-top:10px; font-weight:500; font-size:12px; color:var(--muted); font-family:var(--mono);">Distractor Breakdown:</div>`;
+          q.distractor_explanations.forEach((dExp, dIdx) => {
+            const isCorrect = dIdx === q.correct_index;
+            const cls = isCorrect ? 'correct-item' : 'incorrect-item';
+            html += `<div class="explanation-item ${cls}"><strong>Option ${labels[dIdx]}:</strong> ${escHtml(dExp)}</div>`;
+          });
+        }
+        expContent.innerHTML = html;
+      } else {
+        expBox.style.display = 'none';
+      }
+
+      // Next Button
+      const nextBtn = document.getElementById('btn-next-question');
+      nextBtn.disabled = !hasAnswered;
+      nextBtn.textContent = currentQIdx === total - 1 ? 'Finish Assessment ✓' : 'Next Question →';
+    }
+
+    function selectOption(optIndex) {
+      if (userAnswers[currentQIdx] !== null) return; // already answered
+      userAnswers[currentQIdx] = optIndex;
+      renderCurrentQuestion();
+    }
+
+    function nextQuestion() {
+      const total = activeQuiz.questions.length;
+      if (currentQIdx < total - 1) {
+        currentQIdx++;
+        renderCurrentQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    function finishQuiz() {
+      const total = activeQuiz.questions.length;
+      let correctCount = 0;
+
+      activeQuiz.questions.forEach((q, idx) => {
+        if (userAnswers[idx] === q.correct_index) {
+          correctCount++;
+        }
+      });
+
+      const scorePct = Math.round((correctCount / total) * 100);
+
+      // Render SVG arc
+      const circumference = 2 * Math.PI * 18;
+      const offset = circumference * (1 - scorePct / 100);
+      document.getElementById('final-score-arc').style.strokeDashoffset = offset;
+      document.getElementById('final-score-num').textContent = scorePct + '%';
+
+      const color = scorePct >= 80 ? 'var(--accent-c)' : scorePct >= 60 ? '#ffca7a' : '#ff9999';
+      document.getElementById('final-score-arc').style.stroke = color;
+      document.getElementById('final-score-num').style.color = color;
+
+      const verdict = scorePct >= 80 ? 'Mastery Achieved' : scorePct >= 60 ? 'Good Understanding' : 'Needs Review';
+      document.getElementById('final-score-verdict').textContent = verdict;
+      document.getElementById('final-score-summary').textContent = `Correct Answers: ${correctCount} of ${total}`;
+      document.getElementById('final-performance-msg').textContent =
+        scorePct >= 80 ? 'Excellent work! You demonstrated deep conceptual understanding of the course material.' :
+          scorePct >= 60 ? 'Solid performance. Review the distractor rationales for the questions you missed.' :
+            'Keep learning! Go over the detailed distractor analysis below and retry the assessment.';
+
+      // Save to local history & Supabase user account
+      const historyItem = {
+        id: Date.now(),
+        title: activeQuiz.title || 'Course Assessment',
+        score: scorePct,
+        total: total,
+        correct: correctCount,
+        date: new Date().toLocaleDateString(),
+        quizData: JSON.parse(JSON.stringify(activeQuiz))
+      };
+      quizHistory.unshift(historyItem);
+      if (quizHistory.length > 10) quizHistory.pop();
+      localStorage.setItem('quiz_history', JSON.stringify(quizHistory));
+      saveQuizToSupabase(historyItem);
+      renderQuizHistory();
+
+      // Show results view
+      document.getElementById('quiz-player-section').style.display = 'none';
+      document.getElementById('quiz-results-section').style.display = 'block';
+    }
+
+    function retryCurrentQuiz() {
+      if (!activeQuiz) return;
+      currentQIdx = 0;
+      userAnswers = new Array(activeQuiz.questions.length).fill(null);
+      document.getElementById('quiz-results-section').style.display = 'none';
+      document.getElementById('quiz-player-section').style.display = 'block';
+      renderCurrentQuestion();
+    }
+
+    function resetQuizView() {
+      activeQuiz = null;
+      currentQIdx = 0;
+      userAnswers = [];
+      document.getElementById('quiz-player-section').style.display = 'none';
+      document.getElementById('quiz-results-section').style.display = 'none';
+      document.getElementById('quiz-setup-section').style.display = 'grid';
+    }
+
+    function renderQuizHistory() {
+      const container = document.getElementById('quiz-history-list');
+      if (!quizHistory.length) {
+        container.innerHTML = '<p class="response-placeholder">No past quizzes found. Complete an assessment to see history.</p>';
+        return;
+      }
+
+      let html = '<div style="display:flex; flex-direction:column; gap:12px;">';
+      quizHistory.forEach((item, index) => {
+        const color = item.score >= 80 ? 'var(--accent-c)' : item.score >= 60 ? '#ffca7a' : '#ff9999';
+        const canRetake = item.quizData && item.quizData.questions && item.quizData.questions.length > 0;
+
+        html += `
+      <div style="background:var(--surface2); border:1px solid var(--border2); border-radius:10px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <strong style="font-size:15px; color:var(--text);">${escHtml(item.title)}</strong>
+          <div style="font-size:12px; color:var(--muted); margin-top:3px;">Completed on ${item.date} · ${item.correct}/${item.total} Correct</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div style="font-family:var(--mono); font-weight:600; font-size:16px; color:${color};">${item.score}%</div>
+          ${canRetake ? `<button class="btn-sm" onclick="retakeHistoryQuiz(${index})" style="border-color:var(--accent-q); color:var(--accent-q); font-weight:500;">🔄 Retake Quiz</button>` : ''}
+        </div>
+      </div>
+    `;
+      });
+      html += '</div>';
+      container.innerHTML = html;
+    }
+
+    function retakeHistoryQuiz(index) {
+      const item = quizHistory[index];
+      if (!item || !item.quizData) {
+        toast('Quiz data not available for retake', true);
+        return;
+      }
+      activeQuiz = JSON.parse(JSON.stringify(item.quizData));
+      currentQIdx = 0;
+      userAnswers = new Array(activeQuiz.questions.length).fill(null);
+
+      // Switch to quiz generator tab
+      switchTab('quiz-gen');
+
+      // Hide setup & results, show player
+      document.getElementById('quiz-setup-section').style.display = 'none';
+      document.getElementById('quiz-results-section').style.display = 'none';
+      document.getElementById('quiz-player-section').style.display = 'block';
+
+      renderCurrentQuestion();
+      toast('Loaded quiz for retake: ' + item.title);
+    }
+
+    /* ── HELPERS ── */
+    function toast(msg, err) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'show' + (err ? ' err' : '');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.className = '', 3200);
+    }
+
+    function escHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* ── DRAG ONTO WINDOW ── */
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => e.preventDefault());
+  </script>
+</body>
+
+</html>

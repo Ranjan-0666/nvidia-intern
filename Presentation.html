@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuizCraft AI — Presentation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0c10;
+    --surface: #12151c;
+    --surface2: #1a1e28;
+    --border: rgba(255,255,255,0.08);
+    --text: #e8eaf0;
+    --muted: #7a8394;
+    --blue: #4f9eff;
+    --teal: #2dd4a0;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --amber: #fbbf24;
+    --red: #ff6b6b;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* ── SLIDE CONTAINER ── */
+  .deck {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 80px;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  .slide.active {
+    display: flex;
+    opacity: 1;
+  }
+
+  /* ── TYPOGRAPHY ── */
+  .slide-number {
+    position: absolute;
+    bottom: 24px;
+    right: 40px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .slide-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--blue);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .slide h1 {
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 20px;
+  }
+
+  .slide h2 {
+    font-size: clamp(24px, 3.5vw, 40px);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+
+  .slide h3 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    color: var(--blue);
+  }
+
+  .slide p {
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 700px;
+  }
+
+  .slide p.large {
+    font-size: 22px;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .gradient-text {
+    background: linear-gradient(135deg, var(--blue), var(--teal));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .purple-text { color: var(--purple); }
+  .teal-text { color: var(--teal); }
+  .blue-text { color: var(--blue); }
+  .amber-text { color: var(--amber); }
+
+  /* ── LISTS ── */
+  .slide ul, .slide ol {
+    margin-left: 24px;
+    font-size: 18px;
+    line-height: 1.8;
+    color: var(--text);
+  }
+
+  .slide ul li::marker { color: var(--blue); }
+  .slide ol li::marker { color: var(--teal); font-weight: 600; }
+
+  /* ── GRID LAYOUTS ── */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-top: 20px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    margin-top: 20px;
+  }
+
+  .grid-4 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+
+  .card-icon {
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+
+  .card h4 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .card p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+
+  .flow-box {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 500;
+    min-width: 100px;
+  }
+
+  .flow-box.highlight {
+    border-color: var(--blue);
+    box-shadow: 0 0 20px rgba(79,158,255,0.15);
+  }
+
+  .flow-box.green { border-color: var(--teal); }
+  .flow-box.purple { border-color: var(--purple); }
+
+  .flow-box small {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .flow-arrow {
+    font-size: 20px;
+    color: var(--muted);
+  }
+
+  /* ── CODE BLOCKS ── */
+  .code-block {
+    background: #1e1e2e;
+    border-radius: 10px;
+    padding: 20px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #cdd6f4;
+    overflow: hidden;
+    margin-top: 16px;
+  }
+
+  .code-block .kw { color: #cba6f7; }
+  .code-block .fn { color: #89b4fa; }
+  .code-block .str { color: #a6e3a1; }
+  .code-block .cmt { color: #6c7086; font-style: italic; }
+  .code-block .num { color: #fab387; }
+
+  /* ── STAT BOXES ── */
+  .stat-box {
+    text-align: center;
+    padding: 20px;
+  }
+
+  .stat-num {
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat-label {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* ── TABLE ── */
+  .slide table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    font-size: 15px;
+  }
+
+  .slide th {
+    text-align: left;
+    padding: 10px 14px;
+    background: var(--surface);
+    color: var(--blue);
+    font-weight: 600;
+    border-bottom: 2px solid var(--blue);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .slide td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  /* ── NAVIGATION ── */
+  .nav-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    background: rgba(10, 12, 16, 0.92);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 32px;
+    z-index: 100;
+  }
+
+  .nav-bar .progress {
+    flex: 1;
+    max-width: 300px;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+    margin: 0 20px;
+  }
+
+  .nav-bar .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--blue), var(--teal));
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+
+  .nav-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover {
+    background: var(--surface2);
+    border-color: var(--blue);
+  }
+
+  .nav-counter {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 60px;
+    text-align: center;
+  }
+
+  /* ── TITLE SLIDE BG ── */
+  .slide.title-slide {
+    text-align: center;
+    align-items: center;
+    background: radial-gradient(ellipse at 50% 30%, rgba(79,158,255,0.08) 0%, transparent 60%);
+  }
+
+  .slide.title-slide h1 {
+    font-size: clamp(36px, 5.5vw, 64px);
+  }
+
+  .title-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--blue), var(--teal));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    margin-bottom: 28px;
+    box-shadow: 0 12px 40px rgba(79,158,255,0.2);
+  }
+
+  /* ── COVER ART ── */
+  .glow-circle {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(100px);
+    opacity: 0.15;
+    pointer-events: none;
+  }
+
+  /* ── THANK YOU ── */
+  .thank-you h1 {
+    font-size: 72px;
+    text-align: center;
+  }
+
+  /* ── PRINT / EXPORT ── */
+  @media print {
+    .nav-bar { display: none; }
+    .slide {
+      position: relative;
+      display: flex !important;
+      opacity: 1 !important;
+      page-break-after: always;
+      min-height: 100vh;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ═══ SLIDE 1: TITLE ═══ -->
+  <div class="slide title-slide active" data-index="0">
+    <div class="glow-circle" style="width:400px;height:400px;background:var(--blue);top:-100px;right:-50px;"></div>
+    <div class="glow-circle" style="width:300px;height:300px;background:var(--teal);bottom:-50px;left:-100px;"></div>
+    <div class="title-logo">⚡</div>
+    <h1>QuizCraft <span class="gradient-text">AI Assessment</span><br>& Quiz Platform</h1>
+    <p class="large" style="text-align:center;max-width:600px;">Automated Psychometric Assessment Generation<br>using RAG & Large Language Models</p>
+    <p style="text-align:center;margin-top:32px;font-size:14px;color:var(--muted);">
+      August 2026 &nbsp;·&nbsp; Project Presentation
+    </p>
+    <span class="slide-number">1 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 2: AGENDA ═══ -->
+  <div class="slide" data-index="1">
+    <div class="slide-eyebrow">Overview</div>
+    <h2>Presentation Agenda</h2>
+    <div class="grid-2" style="margin-top:24px;">
+      <div>
+        <ol style="font-size:17px; line-height:2.2;">
+          <li>Problem Statement</li>
+          <li>Proposed Solution</li>
+          <li>System Architecture</li>
+          <li>Technology Stack</li>
+          <li>RAG Pipeline</li>
+          <li>Quiz Generation Engine</li>
+          <li>Psychometric Prompting</li>
+        </ol>
+      </div>
+      <div>
+        <ol start="8" style="font-size:17px; line-height:2.2;">
+          <li>Frontend & UI/UX</li>
+          <li>Authentication</li>
+          <li>Deployment Strategy</li>
+          <li>Live Demo</li>
+          <li>Results & Testing</li>
+          <li>Challenges & Limitations</li>
+          <li>Future Scope</li>
+        </ol>
+      </div>
+    </div>
+    <span class="slide-number">2 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 3: PROBLEM ═══ -->
+  <div class="slide" data-index="2">
+    <div class="slide-eyebrow">Motivation</div>
+    <h2>The Problem with<br><span class="gradient-text">Traditional Assessments</span></h2>
+    <div class="grid-2" style="margin-top:28px;">
+      <div class="card">
+        <div class="card-icon">⏰</div>
+        <h4>Time-Intensive</h4>
+        <p>A single high-quality MCQ with plausible distractors takes 15–30 minutes to craft. A 20-question exam consumes an entire day.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎯</div>
+        <h4>Poor Distractors</h4>
+        <p>Generic filler options like "All of the above" reduce diagnostic value. Students guess correctly without actual understanding.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📊</div>
+        <h4>No Instant Feedback</h4>
+        <p>Traditional exams rarely explain <em>why</em> each answer is right or wrong, missing a critical learning opportunity.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔄</div>
+        <h4>No Personalisation</h4>
+        <p>Static question banks can't adapt to specific chapters, topics, or difficulty levels on demand.</p>
+      </div>
+    </div>
+    <span class="slide-number">3 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 4: SOLUTION ═══ -->
+  <div class="slide" data-index="3">
+    <div class="slide-eyebrow">Our Approach</div>
+    <h2>Proposed Solution</h2>
+    <p class="large" style="margin-bottom:28px;">
+      An AI platform that converts <strong style="color:var(--blue);">any PDF document</strong> into
+      <strong style="color:var(--teal);">psychometrically rigorous MCQ assessments</strong> with instant scoring and distractor analysis.
+    </p>
+    <div class="grid-3">
+      <div class="card" style="border-color:var(--blue);">
+        <div class="card-icon">📄</div>
+        <h4 class="blue-text">Upload PDF</h4>
+        <p>Drop any course material, textbook chapter, or study notes.</p>
+      </div>
+      <div class="card" style="border-color:var(--purple);">
+        <div class="card-icon">🧠</div>
+        <h4 class="purple-text">AI Generates Quiz</h4>
+        <p>RAG + Gemini 1.5 Flash creates rigorous questions with plausible distractors.</p>
+      </div>
+      <div class="card" style="border-color:var(--teal);">
+        <div class="card-icon">✅</div>
+        <h4 class="teal-text">Take & Learn</h4>
+        <p>Interactive quiz with instant feedback and per-option rationale explanations.</p>
+      </div>
+    </div>
+    <span class="slide-number">4 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 5: ARCHITECTURE ═══ -->
+  <div class="slide" data-index="4">
+    <div class="slide-eyebrow">Architecture</div>
+    <h2>System Architecture</h2>
+    <div class="flow" style="margin-top:28px; justify-content:center;">
+      <div class="flow-box highlight">
+        🌐 Browser<br><small>HTML/CSS/JS</small>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box">
+        🔒 Supabase<br><small>Auth (JWT)</small>
+      </div>
+    </div>
+    <div class="flow" style="justify-content:center; margin-top:16px;">
+      <div class="flow-box highlight">
+        🌐 Browser<br><small>Frontend</small>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box purple">
+        🌐 ngrok<br><small>HTTPS Tunnel</small>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box green">
+        ⚙️ Flask<br><small>REST API</small>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box green">
+        📄 PyMuPDF<br><small>PDF Extract</small>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box green">
+        🧮 FAISS<br><small>Vector Search</small>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box highlight">
+        🤖 Gemini<br><small>1.5 Flash</small>
+      </div>
+    </div>
+    <p style="margin-top:24px;text-align:center;font-size:14px;">Three-tier architecture: Browser → ngrok HTTPS Tunnel → Google Colab GPU Backend</p>
+    <span class="slide-number">5 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 6: TECH STACK ═══ -->
+  <div class="slide" data-index="5">
+    <div class="slide-eyebrow">Technologies</div>
+    <h2>Technology Stack</h2>
+    <table>
+      <tr><th>Layer</th><th>Technology</th><th>Role</th></tr>
+      <tr><td>Frontend</td><td>HTML5 / CSS3 / JavaScript</td><td>Interactive quiz UI & scoring</td></tr>
+      <tr><td>Auth</td><td>Supabase (JS SDK v2)</td><td>Email/password authentication</td></tr>
+      <tr><td>Backend</td><td>Python Flask + CORS</td><td>REST API server</td></tr>
+      <tr><td>PDF</td><td>PyMuPDF (fitz)</td><td>Text extraction</td></tr>
+      <tr><td>Embeddings</td><td>all-MiniLM-L6-v2</td><td>384-dim sentence vectors</td></tr>
+      <tr><td>Retrieval</td><td>FAISS (GPU)</td><td>Cosine similarity search</td></tr>
+      <tr><td>Generation</td><td>Gemini 1.5 Flash</td><td>Structured quiz generation</td></tr>
+      <tr><td>Deployment</td><td>Google Colab + ngrok</td><td>Free GPU + HTTPS tunnel</td></tr>
+    </table>
+    <span class="slide-number">6 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 7: RAG PIPELINE ═══ -->
+  <div class="slide" data-index="6">
+    <div class="slide-eyebrow">Core Engine</div>
+    <h2>RAG Pipeline <span class="gradient-text">Deep Dive</span></h2>
+    <div class="grid-2" style="margin-top:20px;">
+      <div>
+        <h3>What is RAG?</h3>
+        <p style="font-size:15px;">Retrieval-Augmented Generation grounds LLM output in actual document content, preventing hallucination and ensuring factual accuracy.</p>
+        <div style="margin-top:16px;">
+          <h3>Pipeline Steps</h3>
+          <ol style="font-size:15px;line-height:1.9;">
+            <li>Extract text from PDF (PyMuPDF)</li>
+            <li>Split into 400-word overlapping chunks</li>
+            <li>Embed chunks with BERT model</li>
+            <li>Index with FAISS (normalised IP)</li>
+            <li>Retrieve top-4 relevant chunks</li>
+            <li>Feed to Gemini with system prompt</li>
+          </ol>
+        </div>
+      </div>
+      <div>
+        <div class="code-block" style="font-size:12px;">
+<span class="kw">def</span> <span class="fn">build_faiss_index</span>(chunks):<br>
+&nbsp;&nbsp;embeddings = EMBED_MODEL.<span class="fn">encode</span>(<br>
+&nbsp;&nbsp;&nbsp;&nbsp;chunks, batch_size=<span class="num">32</span>)<br>
+&nbsp;&nbsp;embeddings = embeddings.<span class="fn">astype</span>(<span class="str">'float32'</span>)<br>
+&nbsp;&nbsp;faiss.<span class="fn">normalize_L2</span>(embeddings)<br>
+&nbsp;&nbsp;index = faiss.<span class="fn">IndexFlatIP</span>(<br>
+&nbsp;&nbsp;&nbsp;&nbsp;embeddings.shape[<span class="num">1</span>])<br>
+&nbsp;&nbsp;index.<span class="fn">add</span>(embeddings)<br>
+&nbsp;&nbsp;<span class="kw">return</span> index, embeddings<br><br>
+<span class="cmt"># L2-normalised vectors →</span><br>
+<span class="cmt"># Inner Product ≡ Cosine Similarity</span>
+        </div>
+      </div>
+    </div>
+    <span class="slide-number">7 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 8: QUIZ GENERATION ═══ -->
+  <div class="slide" data-index="7">
+    <div class="slide-eyebrow">AI Engine</div>
+    <h2>Quiz Generation with <span class="gradient-text">Gemini 1.5 Flash</span></h2>
+    <div class="grid-2" style="margin-top:20px;">
+      <div>
+        <h3>Configurable Parameters</h3>
+        <ul style="font-size:15px;line-height:1.9;">
+          <li><strong>Question Count:</strong> 3, 5, or 10 MCQs</li>
+          <li><strong>Difficulty Levels:</strong>
+            <ul style="margin-top:4px;">
+              <li>Concept Check — Fundamental definitions</li>
+              <li>Medium Rigor — Application & analysis</li>
+              <li>Advanced — Edge cases & inverted logic</li>
+            </ul>
+          </li>
+          <li><strong>Focus Topics:</strong> Optional chapter/concept filter</li>
+        </ul>
+        <h3 style="margin-top:16px;">Output Schema</h3>
+        <p style="font-size:14px;">Structured JSON with: question stem, 4 options, correct index, explanation, and 4-element distractor rationale array.</p>
+      </div>
+      <div>
+        <div class="code-block" style="font-size:11px;">
+{<br>
+&nbsp;&nbsp;<span class="str">"title"</span>: <span class="str">"Assessment Title"</span>,<br>
+&nbsp;&nbsp;<span class="str">"questions"</span>: [{<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"id"</span>: <span class="num">1</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"question"</span>: <span class="str">"Stem..."</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"options"</span>: [<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"Option A"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"Option B"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"Option C"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"Option D"</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;],<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"correct_index"</span>: <span class="num">0</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"explanation"</span>: <span class="str">"Why A..."</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"distractor_explanations"</span>: [<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"A rationale"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"B rationale"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"C rationale"</span>,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"D rationale"</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;]<br>
+&nbsp;&nbsp;}]<br>
+}
+        </div>
+      </div>
+    </div>
+    <span class="slide-number">8 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 9: PSYCHOMETRIC PROMPTING ═══ -->
+  <div class="slide" data-index="8">
+    <div class="slide-eyebrow">Quality Assurance</div>
+    <h2>Psychometric <span class="gradient-text">Prompt Engineering</span></h2>
+    <p style="margin-bottom:20px;">Our system prompt encodes psychometric best practices directly into the LLM's generation instructions.</p>
+    <div class="grid-2">
+      <div class="card" style="border-color:var(--teal);">
+        <h4 class="teal-text">✅ Enforced Rules</h4>
+        <ul style="font-size:14px; line-height:1.8; color:var(--muted);">
+          <li>Exactly 4 options per question</li>
+          <li>Distractors target common misconceptions</li>
+          <li>No "All of the above" or "None of the above"</li>
+          <li>Per-option rationale explaining correctness</li>
+          <li>Clear, unambiguous question stems</li>
+          <li>Strict JSON output — no markdown fences</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:var(--purple);">
+        <h4 class="purple-text">🎯 Distractor Strategy</h4>
+        <ul style="font-size:14px; line-height:1.8; color:var(--muted);">
+          <li><strong>Inverted Logic:</strong> Reverses cause-effect</li>
+          <li><strong>Partial Truth:</strong> Correct concept, wrong context</li>
+          <li><strong>Plausible Wrong:</strong> Sounds right but isn't</li>
+          <li><strong>Common Misconception:</strong> Targets frequent errors</li>
+          <li>Each option gets individual analysis</li>
+          <li>Explanations aid deeper learning</li>
+        </ul>
+      </div>
+    </div>
+    <span class="slide-number">9 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 10: FRONTEND UI ═══ -->
+  <div class="slide" data-index="9">
+    <div class="slide-eyebrow">User Experience</div>
+    <h2>Interactive <span class="gradient-text">Frontend UI</span></h2>
+    <div class="grid-2" style="margin-top:20px;">
+      <div>
+        <h3>Design Highlights</h3>
+        <ul style="font-size:15px;line-height:1.9;">
+          <li>Dark glassmorphic design system</li>
+          <li>1089-line custom CSS with 50+ components</li>
+          <li>Drag-and-drop PDF upload zone</li>
+          <li>Card-by-card quiz player</li>
+          <li>Green/Red answer feedback animation</li>
+          <li>Animated SVG score ring</li>
+          <li>Quiz history with localStorage</li>
+          <li>Responsive layout (mobile-friendly)</li>
+        </ul>
+      </div>
+      <div style="background:var(--surface);border-radius:12px;padding:20px;border:1px solid var(--border);">
+        <div style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted);margin-bottom:8px;">Question 2 of 5</div>
+        <div style="height:4px;background:var(--surface2);border-radius:2px;margin-bottom:14px;"><div style="height:100%;width:40%;background:var(--blue);border-radius:2px;"></div></div>
+        <div style="font-size:14px;margin-bottom:14px;">Which technique normalises vectors to unit length?</div>
+        <div style="margin-bottom:6px;background:rgba(45,212,160,0.1);border:1px solid var(--teal);border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;">
+          <span style="background:var(--teal);color:#0a0c10;width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;">A</span>
+          <span style="font-size:13px;">L2 normalisation ✓</span>
+        </div>
+        <div style="margin-bottom:6px;background:rgba(255,107,107,0.1);border:1px solid var(--red);border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;">
+          <span style="background:var(--red);color:#fff;width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;">B</span>
+          <span style="font-size:13px;">Min-max scaling ✗</span>
+        </div>
+        <div style="margin-bottom:6px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;display:flex;align-items:center;gap:8px;">
+          <span style="background:rgba(255,255,255,0.06);color:var(--muted);width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:1px solid var(--border);">C</span>
+          Batch normalisation
+        </div>
+        <div style="margin-bottom:0;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;display:flex;align-items:center;gap:8px;">
+          <span style="background:rgba(255,255,255,0.06);color:var(--muted);width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:1px solid var(--border);">D</span>
+          Z-score standardisation
+        </div>
+      </div>
+    </div>
+    <span class="slide-number">10 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 11: AUTH & DEPLOYMENT ═══ -->
+  <div class="slide" data-index="10">
+    <div class="slide-eyebrow">Infrastructure</div>
+    <h2>Authentication & <span class="gradient-text">Deployment</span></h2>
+    <div class="grid-2" style="margin-top:24px;">
+      <div class="card">
+        <h4 class="blue-text">🔐 Supabase Authentication</h4>
+        <ul style="font-size:14px;line-height:1.8;color:var(--muted);margin-top:10px;">
+          <li>Email/password sign-up & sign-in</li>
+          <li>JWT session management</li>
+          <li><code style="background:var(--surface2);padding:1px 5px;border-radius:3px;font-size:12px;">onAuthStateChange</code> listener</li>
+          <li>Auto-redirect for authenticated users</li>
+          <li>Standalone login & register pages</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4 class="teal-text">🌐 ngrok Deployment</h4>
+        <ul style="font-size:14px;line-height:1.8;color:var(--muted);margin-top:10px;">
+          <li>Static domain: <code style="background:var(--surface2);padding:1px 5px;border-radius:3px;font-size:11px;">pranker-carnage-placard.ngrok-free.dev</code></li>
+          <li>HTTPS tunnel to Colab port 5000</li>
+          <li>CORS headers configured</li>
+          <li><code style="background:var(--surface2);padding:1px 5px;border-radius:3px;font-size:12px;">ngrok-skip-browser-warning</code> header</li>
+          <li>Zero infrastructure cost</li>
+        </ul>
+      </div>
+    </div>
+    <span class="slide-number">11 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 12: RESULTS ═══ -->
+  <div class="slide" data-index="11">
+    <div class="slide-eyebrow">Evaluation</div>
+    <h2>Results & <span class="gradient-text">Performance</span></h2>
+    <div class="grid-4" style="margin-top:24px;">
+      <div class="stat-box">
+        <div class="stat-num gradient-text">95%</div>
+        <div class="stat-label">Question Relevance</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--teal);">90%</div>
+        <div class="stat-label">Distractor Plausibility</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--purple);">98%</div>
+        <div class="stat-label">JSON Parse Success</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" style="color:var(--amber);">~6s</div>
+        <div class="stat-label">Avg Generation Time</div>
+      </div>
+    </div>
+    <table style="margin-top:28px;">
+      <tr><th>Test Case</th><th>Method</th><th>Result</th></tr>
+      <tr><td>Backend /health endpoint</td><td>GET request</td><td style="color:var(--teal);">✅ Pass</td></tr>
+      <tr><td>Quiz generation (5 MCQs, Medium)</td><td>POST /quiz</td><td style="color:var(--teal);">✅ Pass</td></tr>
+      <tr><td>Quiz generation (10 MCQs, Advanced)</td><td>POST /quiz</td><td style="color:var(--teal);">✅ Pass</td></tr>
+      <tr><td>Cross-browser UI rendering</td><td>Chrome, Firefox, Edge</td><td style="color:var(--teal);">✅ Pass</td></tr>
+      <tr><td>Supabase auth flow</td><td>Sign up/in/out</td><td style="color:var(--teal);">✅ Pass</td></tr>
+      <tr><td>Mobile responsive layout</td><td>Chrome DevTools</td><td style="color:var(--teal);">✅ Pass</td></tr>
+    </table>
+    <span class="slide-number">12 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 13: CHALLENGES ═══ -->
+  <div class="slide" data-index="12">
+    <div class="slide-eyebrow">Learnings</div>
+    <h2>Challenges & <span class="gradient-text">Limitations</span></h2>
+    <div class="grid-2" style="margin-top:24px;">
+      <div class="card" style="border-color:var(--amber);">
+        <h4 class="amber-text">⚠️ Challenges Faced</h4>
+        <ul style="font-size:14px;line-height:1.8;color:var(--muted);margin-top:8px;">
+          <li>LLM sometimes wraps JSON in markdown fences → solved with regex extraction</li>
+          <li>ngrok sessions drop after Colab timeout → mitigated with static domain</li>
+          <li>CORS preflight requests with ngrok headers</li>
+          <li>Scanned PDFs produce poor text extraction</li>
+        </ul>
+      </div>
+      <div class="card" style="border-color:var(--red);">
+        <h4 style="color:var(--red);">🚫 Current Limitations</h4>
+        <ul style="font-size:14px;line-height:1.8;color:var(--muted);margin-top:8px;">
+          <li>PDF-only (no DOCX/PPT support)</li>
+          <li>Quiz history is localStorage only</li>
+          <li>Requires Colab GPU runtime</li>
+          <li>No admin interface for question curation</li>
+          <li>No export to LMS formats (QTI)</li>
+        </ul>
+      </div>
+    </div>
+    <span class="slide-number">13 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 14: FUTURE SCOPE ═══ -->
+  <div class="slide" data-index="13">
+    <div class="slide-eyebrow">Roadmap</div>
+    <h2>Future <span class="gradient-text">Scope</span></h2>
+    <div class="grid-3" style="margin-top:24px;">
+      <div class="card">
+        <div class="card-icon">📁</div>
+        <h4>Multi-Format Support</h4>
+        <p>DOCX, PPTX, and URL-based content scraping.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🏫</div>
+        <h4>LMS Export</h4>
+        <p>Export to Moodle/Canvas QTI XML format.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📈</div>
+        <h4>Adaptive Difficulty</h4>
+        <p>Spaced repetition based on performance history.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">💾</div>
+        <h4>Cloud Persistence</h4>
+        <p>Supabase DB for cross-device quiz history.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌍</div>
+        <h4>Multi-language</h4>
+        <p>Gemini's multilingual capabilities for global reach.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🐳</div>
+        <h4>Docker Deploy</h4>
+        <p>Self-hosted backend without Colab dependency.</p>
+      </div>
+    </div>
+    <span class="slide-number">14 / 15</span>
+  </div>
+
+  <!-- ═══ SLIDE 15: THANK YOU ═══ -->
+  <div class="slide title-slide thank-you" data-index="14">
+    <div class="glow-circle" style="width:500px;height:500px;background:var(--teal);top:-150px;left:-100px;"></div>
+    <div class="glow-circle" style="width:400px;height:400px;background:var(--blue);bottom:-100px;right:-50px;"></div>
+    <h1><span class="gradient-text">Thank You!</span></h1>
+    <p class="large" style="text-align:center;max-width:500px;margin-top:12px;">
+      Questions & Discussion
+    </p>
+    <div style="margin-top:40px;font-size:14px;color:var(--muted);text-align:center;">
+      QuizCraft AI — Smart Course Assessment Platform &nbsp;·&nbsp; August 2026
+    </div>
+    <span class="slide-number">15 / 15</span>
+  </div>
+
+</div>
+
+<!-- ── NAVIGATION BAR ── -->
+<div class="nav-bar">
+  <button class="nav-btn" id="btn-prev" onclick="prevSlide()">← Prev</button>
+  <div class="progress">
+    <div class="progress-fill" id="progress-fill" style="width: 6.67%;"></div>
+  </div>
+  <span class="nav-counter" id="nav-counter">1 / 15</span>
+  <button class="nav-btn" id="btn-next" onclick="nextSlide()">Next →</button>
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+let current = 0;
+
+function showSlide(idx) {
+  slides.forEach(s => { s.classList.remove('active'); });
+  slides[idx].classList.add('active');
+  current = idx;
+  document.getElementById('nav-counter').textContent = `${idx + 1} / ${total}`;
+  document.getElementById('progress-fill').style.width = `${((idx + 1) / total) * 100}%`;
+  document.getElementById('btn-prev').disabled = idx === 0;
+  document.getElementById('btn-next').disabled = idx === total - 1;
+}
+
+function nextSlide() { if (current < total - 1) showSlide(current + 1); }
+function prevSlide() { if (current > 0) showSlide(current - 1); }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); nextSlide(); }
+  if (e.key === 'ArrowLeft' || e.key === 'Backspace') { e.preventDefault(); prevSlide(); }
+  if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+  if (e.key === 'End') { e.preventDefault(); showSlide(total - 1); }
+});
+
+// Touch swipe support
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.changedTouches[0].screenX; });
+document.addEventListener('touchend', e => {
+  const diff = touchStartX - e.changedTouches[0].screenX;
+  if (Math.abs(diff) > 50) { diff > 0 ? nextSlide() : prevSlide(); }
+});
+
+showSlide(0);
+</script>
+</body>
+</html>

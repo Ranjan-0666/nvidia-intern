@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign Up — QuizCraft AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- Supabase JS Client SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <a href="index.html" class="logo">
+    <div class="logo-dot"></div>
+    QuizCraft AI
+  </a>
+  <div>
+    <a href="login.html" class="auth-btn">Sign In</a>
+  </div>
+</header>
+
+<!-- ── MAIN REGISTER CONTAINER ── -->
+<div class="auth-container">
+  <div class="auth-card-standalone">
+    <div class="logo-icon">🚀</div>
+    <h2>Create account</h2>
+    <p class="subtext">Create your account to start taking QuizCraft AI assessments</p>
+
+    <form id="register-form" onsubmit="handleRegister(event)">
+      <div style="margin-bottom: 16px;">
+        <label class="field-label" for="email">Email Address</label>
+        <input type="email" id="email" placeholder="student@example.com" required autofocus />
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label class="field-label" for="password">Password</label>
+        <input type="password" id="password" placeholder="Minimum 6 characters" required minlength="6" />
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label class="field-label" for="confirm-password">Confirm Password</label>
+        <input type="password" id="confirm-password" placeholder="Re-enter password" required minlength="6" />
+      </div>
+
+      <button type="submit" class="btn-run btn-qa" id="btn-register">
+        Create Account
+      </button>
+    </form>
+
+    <div id="alert-err" class="alert-msg alert-err"></div>
+    <div id="alert-success" class="alert-msg alert-success"></div>
+
+    <div class="auth-footer-text">
+      Already have an account? <a href="login.html">Sign In</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── FOOTER ── -->
+<footer>
+  <p>QuizCraft AI — Smart Course Assessment Platform</p>
+</footer>
+
+<div id="toast"></div>
+
+<script>
+/* ── SUPABASE CONFIG ── */
+const SUPABASE_URL = 'https://yurrnvpetrxblotwxors.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl1cnJudnBldHJ4YmxvdHd4b3JzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU5Mzg0MzEsImV4cCI6MjEwMTUxNDQzMX0.MjaR6yP13Ho-H3d8ubA30uQTkeGF-D6GtVXdRhDRQGQ';
+
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Check if user is already signed in
+document.addEventListener('DOMContentLoaded', async () => {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) {
+    window.location.href = 'index.html';
+  }
+});
+
+async function handleRegister(e) {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const confirmPassword = document.getElementById('confirm-password').value;
+  const btn = document.getElementById('btn-register');
+  const errAlert = document.getElementById('alert-err');
+  const successAlert = document.getElementById('alert-success');
+
+  errAlert.style.display = 'none';
+  successAlert.style.display = 'none';
+
+  if (password !== confirmPassword) {
+    errAlert.textContent = 'Passwords do not match. Please check and try again.';
+    errAlert.style.display = 'block';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Creating account…';
+
+  try {
+    const { data, error } = await supabaseClient.auth.signUp({
+      email,
+      password
+    });
+
+    if (error) {
+      errAlert.textContent = error.message;
+      errAlert.style.display = 'block';
+    } else {
+      if (data.session) {
+        successAlert.textContent = 'Account created successfully! Redirecting…';
+        successAlert.style.display = 'block';
+        setTimeout(() => { window.location.href = 'index.html'; }, 1000);
+      } else {
+        successAlert.textContent = 'Account created! Please check your email to verify your account, then sign in.';
+        successAlert.style.display = 'block';
+      }
+    }
+  } catch (err) {
+    errAlert.textContent = 'An unexpected error occurred: ' + err.message;
+    errAlert.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create Account';
+  }
+}
+</script>
+</body>
+</html>
